@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پنل مدیریت اختصاصی Xray</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121214;
+            color: #e1e1e6;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #00adb5;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 1.8rem;
+        }
+        .card {
+            background-color: #1a1a1e;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            border: 1px solid #2a2a30;
+        }
+        .card-title {
+            font-size: 1.2rem;
+            color: #00adb5;
+            margin-top: 0;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #2a2a30;
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .config-box {
+            background-color: #0f0f11;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: monospace;
+            word-break: break-all;
+            user-select: all;
+            border: 1px solid #2a2a30;
+            color: #a9ffb2;
+            margin-bottom: 15px;
+            direction: ltr;
+            text-align: left;
+            font-size: 0.95rem;
+        }
+        button {
+            background-color: #00adb5;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+            font-size: 1rem;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background-color: #008c95;
+        }
+        .log-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+        @media (min-width: 768px) {
+            .log-container {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        .terminal {
+            background-color: #000;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 15px;
+            border-radius: 4px;
+            height: 350px;
+            overflow-y: auto;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            color: #f1f1f1;
+            border: 1px solid #333;
+            direction: ltr;
+            text-align: left;
+        }
+        .error-terminal {
+            color: #ff6b6b;
+        }
+        .access-terminal {
+            color: #69db7c;
+        }
+        .badge {
+            background-color: #2a2a30;
+            color: #fff;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>پنل مدیریت اختصاصی Xray روی Sealos</h1>
+        
+        <div class="card">
+            <div class="card-title">
+                <span>کانفیگ VLESS اختصاصی شما</span>
+                <span class="badge">WebSocket + TLS</span>
+            </div>
+            <div class="config-box" id="vlessConfig">در حال بارگذاری و تولید کانفیگ...</div>
+            <button onclick="copyConfig()">کپی کردن کانفیگ جهت استفاده در v2rayNG / v2rayN</button>
+        </div>
+        
+        <div class="log-container">
+            <div class="card">
+                <div class="card-title">لاگ‌های اتصال (Access Logs)</div>
+                <div class="terminal access-terminal" id="accessLogs">در حال دریافت لاگ...</div>
+            </div>
+            <div class="card">
+                <div class="card-title">لاگ‌های سیستم و خطا (Error Logs)</div>
+                <div class="terminal error-terminal" id="errorLogs">در حال دریافت لاگ...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Generate configuration link dynamically using current browser domain
+        const currentHost = window.location.host;
+        const uuid = "da4b8751-2485-4b11-8c4d-df41f22e830e";
+        const vlessLink = `vless://${uuid}@${currentHost}:443?encryption=none&security=tls&type=ws&host=${currentHost}&path=%2Fws#Sealos-VLESS`;
+        
+        document.getElementById('vlessConfig').innerText = vlessLink;
+
+        function copyConfig() {
+            navigator.clipboard.writeText(vlessLink);
+            alert('کانفیگ VLESS با موفقیت در کلیپ‌بورد کپی شد!');
+        }
+
+        function fetchLogs() {
+            fetch('/api/logs')
+                .then(response => response.json())
+                .then(data => {
+                    const accessElem = document.getElementById('accessLogs');
+                    const errorElem = document.getElementById('errorLogs');
+                    
+                    accessElem.innerText = data.access || "هنوز ترافیکی از هسته عبور نکرده و لاگی ثبت نشده است.";
+                    errorElem.innerText = data.error || "سیستم در وضعیت نرمال است و خطایی رخ نداده است.";
+                    
+                    // Auto-scroll terminals to the bottom
+                    accessElem.scrollTop = accessElem.scrollHeight;
+                    errorElem.scrollTop = errorElem.scrollHeight;
+                })
+                .catch(err => console.error("خطا در دریافت لاگ‌ها:", err));
+        }
+
+        // Poll logs every 3 seconds
+        setInterval(fetchLogs, 3000);
+        fetchLogs();
+    </script>
+</body>
+</html>
